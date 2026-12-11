@@ -1,0 +1,194 @@
+openapi: 3.1.0
+info:
+  title: SuDu-Assessment API
+  version: 1.0.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: http://localhost:3000
+security:
+  - bearer: []
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness and database check
+      security: []
+      responses:
+        '200': { description: Healthy }
+        '500': { $ref: '#/components/responses/Error' }
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: Exchange credentials for a token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              additionalProperties: false
+              properties:
+                username: { type: string, maxLength: 128 }
+                password: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
+                      user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/orders:
+    get:
+      operationId: listOrders
+      summary: List orders, by due date (default) or by priority
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/Status' } }
+        - {
+            name: sort,
+            in: query,
+            schema: { type: string, enum: [due, priority], default: due },
+            description: 'priority lists the highest score first; completed orders have none and come last',
+          }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+        - {
+            name: cursor,
+            in: query,
+            schema: { type: string },
+            description: nextCursor from the previous page. It only works with the sort that produced it,
+          }
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor, today]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  nextCursor: { type: [string, 'null'] }
+                  today: { type: string, format: date, description: Current date at the plant }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createOrder
+      summary: Create an order (managers)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productName, quantity, dueDate]
+              additionalProperties: false
+              properties:
+                productName: { type: string, minLength: 1, maxLength: 120 }
+                quantity: { type: integer, minimum: 1, maximum: 1000000 }
+                dueDate: { type: string, format: date }
+      responses:
+        '201': { $ref: '#/components/responses/Order' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/orders/{id}:
+    patch:
+      operationId: updateOrderStatus
+      summary: Change an order's status (managers)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, version]
+              additionalProperties: false
+              properties:
+                status: { $ref: '#/components/schemas/Status' }
+                version: { type: integer, minimum: 1, description: Version the client last saw }
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Order:
+      description: The order
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: '#/components/schemas/Order' }
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  fields: { type: object, additionalProperties: { type: string } }
+                  current: { $ref: '#/components/schemas/Order' }
+                  requestId: { type: string }
+  schemas:
+    Status:
+      type: string
+      enum: [Pending, In Progress, Completed]
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        role: { type: string, enum: [manager, viewer] }
+    Order:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, examples: [PO-000001] }
+        productName: { type: string }
+        quantity: { type: integer }
+        status: { $ref: '#/components/schemas/Status' }
+        dueDate: { type: string, format: date }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        allowedTransitions: { type: array, items: { $ref: '#/components/schemas/Status' } }
+        priority: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+        priorityLevel:
+          {
+            type: [string, 'null'],
+            enum: [High, Medium, Low, null],
+            description: 'High from 70, Medium from 40',
+          }
+        overdue: { type: boolean }

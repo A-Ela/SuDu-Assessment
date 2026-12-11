@@ -1,0 +1,18 @@
+# Demo deployment. The free plan has a temporary disk: data resets on every restart.
+services:
+  - type: web
+    name: sudu-assessment
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_PASSWORD
+        sync: false # entered in the dashboard, never committed
+      - key: SEED_ON_START
+        value: 'true'
+      - key: TRUST_PROXY
+        value: '1'
+      - key: PLANT_TIMEZONE
+        value: Asia/Dubai

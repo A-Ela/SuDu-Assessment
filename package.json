@@ -1,0 +1,33 @@
+{
+  "name": "sudu-assessment",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w backend",
+    "dev:web": "npm run dev -w frontend",
+    "seed": "npm run seed -w backend",
+    "test": "npm run test --workspaces",
+    "build": "npm run build -w frontend",
+    "start": "npm run start -w backend",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test:coverage": "npm run test:coverage -w backend && npm run test -w frontend",
+    "check": "npm run lint && npm run test:coverage && npm run build",
+    "bench": "npm run bench -w backend --"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.0.0",
+    "prettier": "^3.10.0"
+  }
+}
