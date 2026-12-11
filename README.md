@@ -2,6 +2,8 @@
 
 View, create and progress production orders. Vue 3 and Pinia, Express 5, SQLite.
 
+**Live demo:** [sudu-assessment.onrender.com](https://sudu-assessment.onrender.com/)
+
 | Read | For |
 |---|---|
 | [docs/BRIEF_REVIEW.md](docs/BRIEF_REVIEW.md) | Gaps in the brief and the decisions taken |
